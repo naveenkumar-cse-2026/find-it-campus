@@ -1,0 +1,272 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
+import type { AuthError, Session, User } from '@supabase/supabase-js';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import type { Profile } from '../types/database';
+
+export interface SignUpParams {
+  email: string;
+  password: string;
+  fullName: string;
+  studentId?: string;
+  department?: string;
+  phone?: string;
+}
+
+export interface SignInResult {
+  profile: Profile | null;
+  error: AuthError | Error | null;
+}
+
+export interface SignUpResult {
+  user: User | null;
+  session: Session | null;
+  error: AuthError | Error | null;
+}
+
+export interface AuthContextValue {
+  user: User | null;
+  session: Session | null;
+  profile: Profile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<SignInResult>;
+  signUp: (params: SignUpParams) => Promise<SignUpResult>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<Profile | null>;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+async function fetchUserProfile(userId: string): Promise<{
+  profile: Profile | null;
+  error: Error | null;
+}> {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) {
+    return { profile: null, error: new Error(error.message) };
+  }
+
+  return { profile: (data as Profile | null) ?? null, error: null };
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState<boolean>(isSupabaseConfigured);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      return;
+    }
+
+    let isMounted = true;
+
+    const initializeAuth = async () => {
+      try {
+        const {
+          data: { session: initialSession },
+          error,
+        } = await supabase.auth.getSession();
+
+        if (!isMounted) return;
+
+        if (error) {
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+          setLoading(false);
+          return;
+        }
+
+        setSession(initialSession);
+        setUser(initialSession?.user ?? null);
+
+        if (initialSession?.user) {
+          const { profile: fetchedProfile } = await fetchUserProfile(
+            initialSession.user.id
+          );
+          if (isMounted) {
+            setProfile(fetchedProfile);
+          }
+        } else {
+          setProfile(null);
+        }
+      } catch {
+        if (isMounted) {
+          setSession(null);
+          setUser(null);
+          setProfile(null);
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    void initializeAuth();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+      if (!isMounted) return;
+
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+
+      if (nextSession?.user) {
+        const { profile: fetchedProfile } = await fetchUserProfile(
+          nextSession.user.id
+        );
+        if (isMounted) {
+          setProfile(fetchedProfile);
+          setLoading(false);
+        }
+      } else {
+        setProfile(null);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const signIn = useCallback(
+    async (email: string, password: string): Promise<SignInResult> => {
+      if (!isSupabaseConfigured) {
+        return {
+          profile: null,
+          error: new Error('Supabase is not configured.'),
+        };
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        return { profile: null, error };
+      }
+
+      setSession(data.session);
+      setUser(data.user);
+
+      if (!data.user) {
+        setProfile(null);
+        return { profile: null, error: null };
+      }
+
+      const { profile: fetchedProfile, error: profileError } =
+        await fetchUserProfile(data.user.id);
+
+      if (profileError) {
+        setProfile(null);
+        return { profile: null, error: profileError };
+      }
+
+      setProfile(fetchedProfile);
+      return { profile: fetchedProfile, error: null };
+    },
+    []
+  );
+
+  const signUp = useCallback(
+    async ({
+      email,
+      password,
+      fullName,
+      studentId,
+      department,
+      phone,
+    }: SignUpParams): Promise<SignUpResult> => {
+      if (!isSupabaseConfigured) {
+        return {
+          user: null,
+          session: null,
+          error: new Error('Supabase is not configured.'),
+        };
+      }
+
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            student_id: studentId ?? null,
+            department: department ?? null,
+            phone: phone ?? null,
+            role: 'student',
+          },
+        },
+      });
+
+      return {
+        user: data.user ?? null,
+        session: data.session ?? null,
+        error,
+      };
+    },
+    []
+  );
+
+  const signOut = useCallback(async (): Promise<void> => {
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut();
+    }
+    setSession(null);
+    setUser(null);
+    setProfile(null);
+  }, []);
+
+  const refreshProfile = useCallback(async (): Promise<Profile | null> => {
+    if (!isSupabaseConfigured || !user) {
+      return null;
+    }
+
+    const { profile: fetchedProfile } = await fetchUserProfile(user.id);
+    setProfile(fetchedProfile);
+    return fetchedProfile;
+  }, [user]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      session,
+      profile,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      refreshProfile,
+    }),
+    [user, session, profile, loading, signIn, signUp, signOut, refreshProfile]
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

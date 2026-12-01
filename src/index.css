@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-navy-950: #061020;
+  --color-navy-900: #0A192F;
+  --color-navy-800: #112240;
+  --color-navy-700: #1E3A5F;
+  --color-navy-600: #294D7A;
+
+  --color-campus-blue: #3B82F6;
+  --color-campus-blue-light: #60A5FA;
+  --color-campus-blue-soft: #DBEAFE;
+
+  --shadow-card: 0 1px 3px 0 rgba(10, 25, 47, 0.06), 0 1px 2px -1px rgba(10, 25, 47, 0.04);
+  --shadow-card-hover: 0 14px 32px -8px rgba(10, 25, 47, 0.14), 0 4px 12px -4px rgba(59, 130, 246, 0.1);
+  --shadow-elevated: 0 20px 44px -12px rgba(10, 25, 47, 0.22);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  /* Custom subtle scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(30, 58, 95, 0.22);
+    border-radius: 9999px;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    background: rgba(96, 165, 250, 0.25);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(59, 130, 246, 0.45);
+  }
+}
+
+/* Campus SaaS utility classes */
+.campus-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(30, 58, 95, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(30, 58, 95, 0.05) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.dark .campus-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(96, 165, 250, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(96, 165, 250, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.campus-hero-gradient {
+  background: radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.14), transparent 48%),
+              radial-gradient(circle at 85% 12%, rgba(96, 165, 250, 0.12), transparent 40%),
+              linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+}
+
+.dark .campus-hero-gradient {
+  background: radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.18), transparent 48%),
+              radial-gradient(circle at 85% 12%, rgba(30, 58, 95, 0.45), transparent 45%),
+              linear-gradient(180deg, #0A192F 0%, #071324 100%);
+}
+
+.glass-surface {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.dark .glass-surface {
+  background: rgba(10, 25, 47, 0.82);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.7) 25%,
+    rgba(241, 245, 249, 0.95) 50%,
+    rgba(226, 232, 240, 0.7) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.dark .skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(30, 58, 95, 0.45) 25%,
+    rgba(30, 58, 95, 0.75) 50%,
+    rgba(30, 58, 95, 0.45) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
