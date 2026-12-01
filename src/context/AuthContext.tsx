@@ -216,24 +216,64 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
+      const cleanEmail = email.trim();
+      const cleanFullName = fullName.trim();
+      const cleanStudentId = studentId?.trim() || null;
+      const cleanDepartment = department?.trim() || null;
+      const cleanPhone = phone?.trim() || null;
+
+      if (cleanStudentId) {
+        const { data: isAvailable, error: checkError } = await supabase.rpc(
+          'check_student_id_available',
+          { p_student_id: cleanStudentId }
+        );
+        if (!checkError && isAvailable === false) {
+          return {
+            user: null,
+            session: null,
+            error: new Error(
+              'This Student ID is already registered. Please sign in to your existing account or contact campus support.'
+            ),
+          };
+        }
+      }
+
       const { data, error } = await supabase.auth.signUp({
-        email,
+        email: cleanEmail,
         password,
         options: {
           data: {
-            full_name: fullName,
-            student_id: studentId ?? null,
-            department: department ?? null,
-            phone: phone ?? null,
+            full_name: cleanFullName,
+            student_id: cleanStudentId,
+            department: cleanDepartment,
+            phone: cleanPhone,
             role: 'student',
           },
         },
       });
 
+      if (error) {
+        if (import.meta.env.DEV) {
+          console.error('[Auth] Student registration failed:', error.message);
+        }
+        const friendlyError = error.message
+          .toLowerCase()
+          .includes('database error saving new user')
+          ? new Error(
+              'Unable to complete registration. The email or Student ID may already be in use.'
+            )
+          : error;
+        return {
+          user: null,
+          session: null,
+          error: friendlyError,
+        };
+      }
+
       return {
         user: data.user ?? null,
         session: data.session ?? null,
-        error,
+        error: null,
       };
     },
     []
