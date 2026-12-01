@@ -20,6 +20,7 @@ dist-ssr
 coverage/
 *.tmp
 *.bak
+supabase/.temp/
 
 # Editor directories and files
 .vscode/*

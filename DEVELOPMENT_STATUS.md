@@ -4,7 +4,7 @@
 
 ## Current Status
 - **Current Phase:** Phase 5 — Production Readiness, Testing & Deployment Prep
-- **Database Connection Status:** Complete SQL migrations (`001`–`004`), RLS policies, Storage/Realtime config, and typed Supabase services ready. Awaiting live `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env` / Vercel to connect to a live Supabase project.
+- **Database Connection Status:** **Connected & Verified** (`fmvfceuuiygzrjunwphy` — all 10 tables, `public_found_items` view, `002_rls_policies.sql`, `003_storage_and_realtime.sql` (`item-photos` bucket + 5 Realtime tables), and `004_seed_data.sql` (`8` categories, `8` campus locations) applied and verified live).
 - **Deployment Status:** Local build, lint, and full Vitest suite verified. Ready for GitHub push and Vercel preview/production deployment upon user confirmation.
 
 ## Agent Assignments
