@@ -9,13 +9,42 @@ const supabaseAnonKey = (
 const PLACEHOLDER_URL = 'https://your-project-id.supabase.co';
 const PLACEHOLDER_KEY = 'your-supabase-anon-key';
 
+function isSecretKey(key: string | undefined): boolean {
+  if (!key) return false;
+  const trimmed = key.trim();
+  if (trimmed.startsWith('sb_secret_')) return true;
+  const parts = trimmed.split('.');
+  if (parts.length === 3) {
+    try {
+      const normalized = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+      const decoded = atob(normalized);
+      if (decoded.includes('"role":"service_role"') || decoded.includes('"role": "service_role"')) {
+        return true;
+      }
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+export const isSupabaseSecretKeyBlocked = isSecretKey(supabaseAnonKey);
+
+if (isSupabaseSecretKeyBlocked) {
+  console.error(
+    '[Security] A Supabase secret/service_role key was detected in VITE_SUPABASE_ANON_KEY. ' +
+      'Secret keys must NEVER be used in browser code. Replace it with your Publishable (anon) key and rotate the exposed secret key.'
+  );
+}
+
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
     supabaseAnonKey &&
     supabaseUrl.trim() !== '' &&
     supabaseAnonKey.trim() !== '' &&
     supabaseUrl !== PLACEHOLDER_URL &&
-    supabaseAnonKey !== PLACEHOLDER_KEY
+    supabaseAnonKey !== PLACEHOLDER_KEY &&
+    !isSupabaseSecretKeyBlocked
 );
 
 export const supabase = createClient(

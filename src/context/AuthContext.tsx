@@ -8,7 +8,11 @@ import {
   type ReactNode,
 } from 'react';
 import type { AuthError, Session, User } from '@supabase/supabase-js';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import {
+  isSupabaseConfigured,
+  isSupabaseSecretKeyBlocked,
+  supabase,
+} from '../lib/supabase';
 import type { Profile } from '../types/database';
 
 export interface SignUpParams {
@@ -152,7 +156,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!isSupabaseConfigured) {
         return {
           profile: null,
-          error: new Error('Supabase is not configured.'),
+          error: new Error(
+            isSupabaseSecretKeyBlocked
+              ? 'Configuration error: a Supabase secret/service_role key was set in the browser environment. Replace VITE_SUPABASE_ANON_KEY with your Publishable (anon) key and rotate the exposed secret key.'
+              : 'Supabase is not configured.'
+          ),
         };
       }
 
@@ -200,7 +208,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return {
           user: null,
           session: null,
-          error: new Error('Supabase is not configured.'),
+          error: new Error(
+            isSupabaseSecretKeyBlocked
+              ? 'Configuration error: a Supabase secret/service_role key was set in the browser environment. Replace VITE_SUPABASE_ANON_KEY with your Publishable (anon) key and rotate the exposed secret key.'
+              : 'Supabase is not configured.'
+          ),
         };
       }
 
