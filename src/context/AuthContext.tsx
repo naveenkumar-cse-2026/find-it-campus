@@ -172,14 +172,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
 
       if (error) {
-        if (error.message.toLowerCase().includes('email not confirmed')) {
-          return {
-            profile: null,
-            error: new Error(
-              'Please confirm your email address first using the verification link sent to your inbox.'
-            ),
-          };
-        }
         return { profile: null, error };
       }
 
@@ -248,16 +240,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const emailRedirectTo =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/login`
-          : undefined;
-
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
-          emailRedirectTo,
           data: {
             full_name: cleanFullName,
             student_id: cleanStudentId,
@@ -277,11 +263,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? new Error(
               'Unable to complete registration. The email or Student ID may already be in use.'
             )
-          : lower.includes('rate limit')
-            ? new Error(
-                'Too many verification emails were requested recently. Please wait a few minutes before trying again.'
-              )
-            : error;
+          : error;
         return {
           user: null,
           session: null,
@@ -289,9 +271,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         };
       }
 
+      let activeSession = data.session ?? null;
+      const activeUser = data.user ?? null;
+
+      if (activeUser && !activeSession) {
+        const { data: loginData } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        activeSession = loginData.session ?? null;
+      }
+
+      if (activeSession?.user) {
+        setSession(activeSession);
+        setUser(activeSession.user);
+        const { profile: fetchedProfile } = await fetchUserProfile(
+          activeSession.user.id
+        );
+        setProfile(fetchedProfile);
+      }
+
       return {
-        user: data.user ?? null,
-        session: data.session ?? null,
+        user: activeUser,
+        session: activeSession,
         error: null,
       };
     },

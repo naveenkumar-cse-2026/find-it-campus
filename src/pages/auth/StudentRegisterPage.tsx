@@ -99,9 +99,7 @@ export function StudentRegisterPage() {
         toast.success('Account created! Welcome to Find It Campus.');
         navigate('/student', { replace: true });
       } else {
-        toast.success(
-          'Registration successful! Please check your email to confirm your account, then sign in.'
-        );
+        toast.success('Account created successfully! Please sign in.');
         navigate('/login', { replace: true });
       }
     } catch {

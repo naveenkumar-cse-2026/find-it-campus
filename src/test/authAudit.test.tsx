@@ -82,14 +82,18 @@ describe('Authentication Audit Suite', () => {
     };
   });
 
-  it('StudentRegisterPage submits all student fields and navigates on confirmation', async () => {
-    mockSignUp.mockResolvedValue({ user: { id: 'u-1' }, session: null, error: null });
+  it('StudentRegisterPage submits all student fields and logs straight into /student', async () => {
+    mockSignUp.mockResolvedValue({
+      user: { id: 'u-1' },
+      session: { access_token: 'tok-1' },
+      error: null,
+    });
 
     render(
       <MemoryRouter initialEntries={['/register']}>
         <Routes>
           <Route path="/register" element={<StudentRegisterPage />} />
-          <Route path="/login" element={<div>Login Destination</div>} />
+          <Route path="/student" element={<div>Student Dashboard</div>} />
         </Routes>
       </MemoryRouter>
     );
@@ -114,7 +118,7 @@ describe('Authentication Audit Suite', () => {
       });
     });
 
-    expect(await screen.findByText('Login Destination')).toBeInTheDocument();
+    expect(await screen.findByText('Student Dashboard')).toBeInTheDocument();
   });
 
   it('StudentRegisterPage displays duplicate Student ID error cleanly', async () => {
