@@ -64,6 +64,7 @@ export function StudentRegisterPage() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
 
     const validationError = validate();

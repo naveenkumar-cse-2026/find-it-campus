@@ -126,6 +126,8 @@ function createMockAuth(overrides: Partial<AuthContextValue> = {}): AuthContextV
     signUp: vi.fn(),
     signOut: vi.fn(),
     refreshProfile: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
+    updatePassword: vi.fn(),
     ...overrides,
   };
 }

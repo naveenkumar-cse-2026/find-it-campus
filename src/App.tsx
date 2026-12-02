@@ -19,6 +19,8 @@ import { StudentLoginPage } from './pages/auth/StudentLoginPage';
 import { StudentRegisterPage } from './pages/auth/StudentRegisterPage';
 import { AdminLoginPage } from './pages/auth/AdminLoginPage';
 import { StaffLoginPage } from './pages/auth/StaffLoginPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { UnauthorizedPage } from './pages/auth/UnauthorizedPage';
 import { ReportLostPage } from './pages/items/ReportLostPage';
 import { ReportFoundPage } from './pages/items/ReportFoundPage';
@@ -127,6 +129,8 @@ function AnimatedRoutes() {
         {/* Phase 1 Auth Routes */}
         <Route path="/login" element={<StudentLoginPage />} />
         <Route path="/register" element={<StudentRegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/staff/login" element={<StaffLoginPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />

@@ -44,6 +44,8 @@ export interface AuthContextValue {
   signUp: (params: SignUpParams) => Promise<SignUpResult>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<Profile | null>;
+  resetPasswordForEmail: (email: string) => Promise<{ error: AuthError | Error | null }>;
+  updatePassword: (newPassword: string) => Promise<{ error: AuthError | Error | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -165,11 +167,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       const { data, error } = await supabase.auth.signInWithPassword({
-        email,
+        email: email.trim(),
         password,
       });
 
       if (error) {
+        if (error.message.toLowerCase().includes('email not confirmed')) {
+          return {
+            profile: null,
+            error: new Error(
+              'Please confirm your email address first using the verification link sent to your inbox.'
+            ),
+          };
+        }
         return { profile: null, error };
       }
 
@@ -238,10 +248,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
 
+      const emailRedirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/login`
+          : undefined;
+
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
         options: {
+          emailRedirectTo,
           data: {
             full_name: cleanFullName,
             student_id: cleanStudentId,
@@ -256,13 +272,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (import.meta.env.DEV) {
           console.error('[Auth] Student registration failed:', error.message);
         }
-        const friendlyError = error.message
-          .toLowerCase()
-          .includes('database error saving new user')
+        const lower = error.message.toLowerCase();
+        const friendlyError = lower.includes('database error saving new user')
           ? new Error(
               'Unable to complete registration. The email or Student ID may already be in use.'
             )
-          : error;
+          : lower.includes('rate limit')
+            ? new Error(
+                'Too many verification emails were requested recently. Please wait a few minutes before trying again.'
+              )
+            : error;
         return {
           user: null,
           session: null,
@@ -298,6 +317,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return fetchedProfile;
   }, [user]);
 
+  const resetPasswordForEmail = useCallback(
+    async (email: string): Promise<{ error: AuthError | Error | null }> => {
+      if (!isSupabaseConfigured) {
+        return {
+          error: new Error(
+            isSupabaseSecretKeyBlocked
+              ? 'Configuration error: a Supabase secret/service_role key was set in the browser environment.'
+              : 'Supabase is not configured.'
+          ),
+        };
+      }
+
+      const redirectTo =
+        typeof window !== 'undefined'
+          ? `${window.location.origin}/reset-password`
+          : undefined;
+
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo,
+      });
+
+      if (error && error.message.toLowerCase().includes('rate limit')) {
+        return {
+          error: new Error(
+            'Too many password reset emails were requested recently. Please wait a few minutes before trying again.'
+          ),
+        };
+      }
+
+      return { error: error ?? null };
+    },
+    []
+  );
+
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<{ error: AuthError | Error | null }> => {
+      if (!isSupabaseConfigured) {
+        return { error: new Error('Supabase is not configured.') };
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
+
+      return { error: error ?? null };
+    },
+    []
+  );
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
@@ -308,8 +376,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUp,
       signOut,
       refreshProfile,
+      resetPasswordForEmail,
+      updatePassword,
     }),
-    [user, session, profile, loading, signIn, signUp, signOut, refreshProfile]
+    [
+      user,
+      session,
+      profile,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      refreshProfile,
+      resetPasswordForEmail,
+      updatePassword,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

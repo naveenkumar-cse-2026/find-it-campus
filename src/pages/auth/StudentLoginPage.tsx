@@ -46,6 +46,7 @@ export function StudentLoginPage() {
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting) return;
     setErrorMsg(null);
 
     const validationError = validate();
@@ -171,12 +172,20 @@ export function StudentLoginPage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="student-password"
-                  className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200"
-                >
-                  Password
-                </label>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="student-password"
+                    className="block text-sm font-medium text-slate-700 dark:text-slate-200"
+                  >
+                    Password
+                  </label>
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium text-[#3B82F6] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
                 <div className="relative">
                   <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
